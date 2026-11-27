@@ -28,4 +28,12 @@ export class UpdateProductDto {
     @IsUrl({ require_protocol: true })
     picture?: string;
 
+    @IsOptional()
+    @IsBoolean()
+    vegetarian?: boolean;
+
+    @IsOptional()
+    @IsBoolean()
+    isNew?: boolean;
+
 }
