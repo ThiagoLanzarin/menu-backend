@@ -51,8 +51,12 @@ export class GuestCheckService {
     }
 
     async findOne(id: string): Promise<GuestCheck> {
-        const guestCheck = await this.guestCheckRepository.findOneBy({ id });
-     
+        const guestCheck = await this.guestCheckRepository.findOne({
+            where: { id },
+            relations: { spot: true, orders: { items: { product: true } } },
+            order: { orders: { createdAt: 'ASC' } }
+        });
+
         if (!guestCheck) {
             throw new NotFoundException(`Guest check with id ${id} not found`);
         }
@@ -73,6 +77,14 @@ export class GuestCheckService {
         //se chegou aqui deu boa!
         guestCheck.status = GuestCheckStatus.CLOSED;
         return this.guestCheckRepository.save(guestCheck);
+    }
+
+    findOpened(): Promise<GuestCheck[]> {
+        return this.guestCheckRepository.find({
+            where: { status: GuestCheckStatus.OPENED },
+            relations: { spot: true, orders: true },
+            order: { createdAt: 'DESC' }
+        });
     }
 
     findOpenedBySpotId(spotId: string): Promise<GuestCheck | null> {

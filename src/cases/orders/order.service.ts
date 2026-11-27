@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateOrderDto, CreateOrderItemDto } from './dto/create-order';
@@ -61,6 +61,7 @@ export class OrderService {
     findAll(): Promise<Order[]> { 
         return this.orderRepository.find({
             order: { createdAt: 'DESC' },
+            relations: { guestCheck: { spot: true }, items: { product: true } },
         });
     }
 
@@ -76,18 +77,7 @@ export class OrderService {
 
     async updateStatus(id: string, dto: UpdateOrderStatusDto): Promise<Order> {
         const order = await this.findOne(id);
-        const nextStatus : Record<OrderStatus, OrderStatus | undefined> = {
-            [OrderStatus.NEW]: OrderStatus.PREPARING,
-            [OrderStatus.PREPARING]: OrderStatus.READY,
-            [OrderStatus.READY]: OrderStatus.DELIVERY,
-            [OrderStatus.DELIVERY]: undefined,
-        };
-
-        //verifico se a transição pedida é a próxima válida a partir do status atual
-        if (nextStatus[order.status] !== dto.status) {
-            throw new BadRequestException(`Status inválido!`);
-        }
-
+        //transições livres: qualquer status pode ir para qualquer outro
         //forço a mudança de status
         order.status = dto.status;
 
